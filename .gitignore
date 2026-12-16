@@ -1,0 +1,28 @@
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+*.log
+
+# 环境变量与本地密钥（严禁提交）
+.env
+.env.*
+*.pem
+*.key
+*.p12
+.netrc
+.git-credentials
+
+# 本地配置与运行产物
+.vscode/
+.idea/
+_ipynb_checkpoints/
+coverage/
+*.tmp

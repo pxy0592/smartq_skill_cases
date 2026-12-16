@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartQ 技能浏览器测试套件</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --border: #dde3ee;
+    --text: #1c2434;
+    --muted: #66758c;
+    --primary: #2f6fed;
+    --primary-dark: #1d54c4;
+    --pass: #1c8f4a;
+    --fail: #cf3a3a;
+    --skip: #8a6d1f;
+    --error: #9a33a8;
+    --manual: #5566cc;
+    --pending: #8391a7;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, #23407a, #2f6fed);
+    color: #fff;
+    padding: 18px 24px;
+  }
+  header h1 { margin: 0 0 4px; font-size: 21px; }
+  header p { margin: 0; opacity: 0.9; font-size: 13px; }
+  main { max-width: 1500px; margin: 0 auto; padding: 16px 24px 60px; }
+  section.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  section.card > h2 {
+    font-size: 16px; margin: 0 0 12px; display:flex; align-items:center; gap:8px;
+  }
+  .grid { display: grid; gap: 10px 16px; }
+  .grid-config { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  label.field input[type="text"], label.field input[type="password"], label.field input[type="number"], label.field select, label.field textarea {
+    font-size: 13px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); background: #fbfcff; width: 100%;
+  }
+  label.field small { color: var(--muted); font-size: 11px; }
+  .checkbox-line { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); padding-top: 20px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button {
+    font-size: 13px; border: 1px solid var(--border); background: #fff; color: var(--text);
+    padding: 7px 12px; border-radius: 6px; cursor: pointer;
+  }
+  button:hover { background: #eef3ff; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  button.primary:hover { background: var(--primary-dark); }
+  button.danger { border-color: #e3b1b1; color: var(--fail); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .filters label { font-size: 12px; color: var(--muted); display: flex; gap: 4px; align-items: center; }
+  .filters select, .filters input { font-size: 13px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 5px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; }
+  .stat {
+    min-width: 96px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: #fbfcff;
+  }
+  .stat b { display: block; font-size: 20px; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .stat.pass b { color: var(--pass); }
+  .stat.fail b { color: var(--fail); }
+  .stat.skip b { color: var(--skip); }
+  .stat.error b { color: var(--error); }
+  .stat.manual b { color: var(--manual); }
+  table.results { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.results th, table.results td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+  table.results th { position: sticky; top: 0; background: #eef2fa; z-index: 2; font-size: 12px; }
+  table.results tr:hover td { background: #f7faff; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; border: 1px solid transparent; white-space: nowrap; }
+  .badge.pass { background: #e6f6ec; color: var(--pass); border-color: #bfe3cc; }
+  .badge.fail { background: #fdeaea; color: var(--fail); border-color: #f1c0c0; }
+  .badge.skip { background: #fbf3d9; color: var(--skip); border-color: #ecdba0; }
+  .badge.error { background: #f6e6fa; color: var(--error); border-color: #dfb7ec; }
+  .badge.manual { background: #eaeefe; color: var(--manual); border-color: #c3cff5; }
+  .badge.pending { background: #eef1f6; color: var(--pending); border-color: #d8dee9; }
+  .badge.pass_manual { background: #e6f6ec; color: var(--pass); border-color: #bfe3cc; }
+  .badge.fail_manual { background: #fdeaea; color: var(--fail); border-color: #f1c0c0; }
+  .mode { font-size: 11px; color: var(--muted); }
+  .msg { white-space: pre-wrap; word-break: break-word; max-width: 460px; }
+  .exp-act { color: var(--muted); font-size: 11.5px; }
+  details.manual-box summary { cursor: pointer; color: var(--primary); }
+  details.manual-box ul { margin: 6px 0 4px 18px; padding: 0; }
+  details.manual-box li { margin-bottom: 2px; }
+  .manual-actions { display: flex; gap: 6px; margin-top: 4px; }
+  .manual-actions button { padding: 2px 8px; font-size: 11.5px; }
+  .log-panel {
+    max-height: 220px; overflow: auto; background: #101826; color: #d7e2f3;
+    border-radius: 6px; padding: 8px 10px; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11.5px; white-space: pre-wrap; word-break: break-word;
+  }
+  .muted { color: var(--muted); font-size: 12px; }
+  .hidden { display: none !important; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { font-size: 11.5px; padding: 2px 8px; border-radius: 10px; background: #eef2fa; color: #32425c; }
+  .warn-banner {
+    background: #fff8e1; border: 1px solid #efd58a; color: #6b5300;
+    padding: 8px 12px; border-radius: 6px; font-size: 12.5px; margin-bottom: 10px;
+  }
+  .ok-banner { background: #e9f7ee; border: 1px solid #b9dfc6; color: #1a5e33; padding: 8px 12px; border-radius: 6px; font-size: 12.5px; margin-bottom: 10px; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; padding: 18px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SmartQ 技能浏览器测试套件</h1>
+  <p>纯 HTML + 原生 JavaScript · 无构建 / 无外部依赖 / 无 CDN · 105 条 TC-SMARTQ 用例（自动断言 + 人工检查清单）</p>
+</header>
+
+<main>
+
+  <!-- 配置区 -->
+  <section class="card" id="config-card">
+    <h2>① 配置区（测试夹具与凭据）</h2>
+    <div class="warn-banner">
+      说明：<code>SMARTQ_API_KEY</code> 只保存在当前标签页的 sessionStorage 中（关闭标签页即清除），不会写入 localStorage；
+      其余非敏感配置可用「记住配置」保存在 localStorage。请勿在公共电脑上保存凭据。
+    </div>
+    <div class="grid grid-config">
+      <label class="field">SMARTQ_BASE_URL（API 根地址，含 /api/v1）
+        <input id="cfg-baseUrl" type="text" placeholder="https://your-smartq-host/api/v1" autocomplete="off">
+        <small>会写入 sessionStorage（非敏感）</small>
+      </label>
+      <label class="field">SMARTQ_API_KEY（密码）
+        <input id="cfg-apiKey" type="password" placeholder="sk-…" autocomplete="new-password">
+        <small>仅 sessionStorage / 内存，不落 localStorage</small>
+      </label>
+      <label class="field">kb_id（自有 document+wiki 知识库 ID）
+        <input id="cfg-kb_id" type="text" placeholder="自有知识库 ID">
+      </label>
+      <label class="field">kb_name（自有知识库名称）
+        <input id="cfg-kb_name" type="text" placeholder="自有知识库名称">
+      </label>
+      <label class="field">shared_kb_id（共享给当前租户、permission=editor 的知识库 ID）
+        <input id="cfg-shared_kb_id" type="text" placeholder="共享知识库 ID">
+      </label>
+      <label class="field">shared_kb_name（共享知识库名称）
+        <input id="cfg-shared_kb_name" type="text" placeholder="共享知识库名称">
+      </label>
+      <label class="field">org_name（共享空间名称）
+        <input id="cfg-org_name" type="text" placeholder="演示共享空间">
+      </label>
+      <label class="field">viewer_kb_id（共享且 permission=viewer 的知识库 ID）
+        <input id="cfg-viewer_kb_id" type="text" placeholder="只读共享知识库 ID">
+      </label>
+      <label class="field">viewer_kb_name（只读共享知识库名称）
+        <input id="cfg-viewer_kb_name" type="text" placeholder="只读共享知识库名称">
+      </label>
+      <label class="field">faq_kb_id（type=faq 知识库 ID，用于负向用例）
+        <input id="cfg-faq_kb_id" type="text" placeholder="FAQ 知识库 ID">
+      </label>
+      <label class="field">knowledge_id（已上传的知识条目 ID）
+        <input id="cfg-knowledge_id" type="text" placeholder="知识条目 ID">
+      </label>
+      <label class="field">manual_knowledge_id（Markdown 知识条目 ID）
+        <input id="cfg-manual_knowledge_id" type="text" placeholder="manual 知识条目 ID">
+      </label>
+      <label class="field">query_text（单库混合搜索词）
+        <input id="cfg-query_text" type="text" placeholder="部署流程">
+      </label>
+      <label class="field">query（跨库语义搜索词）
+        <input id="cfg-query" type="text" placeholder="部署流程">
+      </label>
+      <label class="field">url（可访问的测试网页 URL，用于导入 URL 用例）
+        <input id="cfg-url" type="text" placeholder="https://example.test/article">
+      </label>
+      <label class="field">invalid_api_key（无效 Key，用于 401 用例，可选）
+        <input id="cfg-invalid_api_key" type="password" placeholder="sk-invalid-test" autocomplete="off">
+      </label>
+      <label class="field">sourceTenantApiKey（来源租户 API Key，可选，仅 TC-SMARTQ-083）
+        <input id="cfg-sourceTenantApiKey" type="password" placeholder="" autocomplete="off">
+      </label>
+      <label class="field">pollMaxAttempts（轮询 parse_status 最大次数）
+        <input id="cfg-pollMaxAttempts" type="number" min="1" max="200" value="60">
+      </label>
+      <label class="field">pollIntervalMs（轮询间隔毫秒）
+        <input id="cfg-pollIntervalMs" type="number" min="100" max="60000" value="5000">
+      </label>
+      <label class="field">matchCount（混合搜索 match_count）
+        <input id="cfg-matchCount" type="number" min="1" max="50" value="5">
+      </label>
+      <label class="field">runId（运行标识，用于命名隔离）
+        <input id="cfg-runId" type="text" placeholder="可留空自动生成">
+      </label>
+    </div>
+
+    <div class="toolbar" style="margin-top:12px">
+      <label class="checkbox-line" title="开启后才会执行创建知识库/上传/写入/编辑等写操作">
+        <input id="cfg-allowWrite" type="checkbox"> 允许写操作（默认关闭）
+      </label>
+      <label class="checkbox-line" title="删除类用例需要此开关 + 页面确认">
+        <input id="cfg-confirmDelete" type="checkbox"> 允许删除（需人工确认，默认关闭）
+      </label>
+      <button id="btn-save-config">记住配置（localStorage）</button>
+      <button id="btn-clear-config" class="danger">清除已记住配置</button>
+      <span class="muted" id="config-status"></span>
+    </div>
+  </section>
+
+  <!-- 运行控制 -->
+  <section class="card">
+    <h2>② 运行控制</h2>
+    <div class="toolbar" style="margin-bottom:10px">
+      <button id="btn-run-all" class="primary">运行全部测试</button>
+      <button id="btn-run-unit">只运行离线规则测试（无需凭据）</button>
+      <button id="btn-run-api">运行在线 API 测试</button>
+      <button id="btn-stop" disabled>停止</button>
+      <button id="btn-reset-results" class="danger">清空结果</button>
+      <button id="btn-export-json">导出 JSON 报告</button>
+      <button id="btn-export-md">导出 Markdown 报告</button>
+    </div>
+    <div class="filters">
+      <label>类别
+        <select id="filter-category">
+          <option value="all">全部</option>
+          <option value="功能">功能</option>
+          <option value="异常">异常</option>
+          <option value="边界">边界</option>
+          <option value="权限">权限</option>
+          <option value="触发">触发</option>
+        </select>
+      </label>
+      <label>优先级
+        <select id="filter-priority">
+          <option value="all">全部</option>
+          <option value="P0">P0</option>
+          <option value="P1">P1</option>
+          <option value="P2">P2</option>
+        </select>
+      </label>
+      <label>方式
+        <select id="filter-mode">
+          <option value="all">全部</option>
+          <option value="unit">unit（离线规则）</option>
+          <option value="api">api（在线契约）</option>
+          <option value="manual">manual（人工）</option>
+        </select>
+      </label>
+      <label>状态
+        <select id="filter-status">
+          <option value="all">全部</option>
+          <option value="pass">通过</option>
+          <option value="fail">失败</option>
+          <option value="skip">跳过</option>
+          <option value="error">错误</option>
+          <option value="manual">待人工确认</option>
+          <option value="pending">未运行</option>
+        </select>
+      </label>
+      <label>关键字
+        <input id="filter-keyword" type="text" placeholder="编号 / 名称">
+      </label>
+      <span class="muted" id="filter-count"></span>
+    </div>
+    <div id="run-banner" class="hidden"></div>
+    <div class="progress" style="margin-top:10px">
+      <progress id="progress-bar" value="0" max="1" style="width:100%"></progress>
+      <span class="muted" id="progress-text">尚未运行</span>
+    </div>
+    <div id="stats" class="stats" style="margin-top:12px"></div>
+  </section>
+
+  <!-- 结果明细 -->
+  <section class="card">
+    <h2>③ 结果明细</h2>
+    <div style="overflow:auto; max-height:640px">
+      <table class="results">
+        <thead>
+          <tr>
+            <th>编号</th><th>用例名称</th><th>类别</th><th>优先级</th><th>方式</th>
+            <th>状态</th><th>耗时(ms)</th><th>说明 / 失败原因</th>
+          </tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 人工检查清单 -->
+  <section class="card">
+    <h2>④ 人工检查清单（manual 用例）</h2>
+    <p class="muted">以下用例属于「触发话术 / 智能体行为 / 人工确认」类别，无法在浏览器自动判定。请按检查项逐条确认后点击「标记通过 / 标记不通过」。</p>
+    <div id="manual-list"></div>
+  </section>
+
+  <!-- 日志 -->
+  <section class="card">
+    <h2>⑤ 运行日志</h2>
+    <div id="log" class="log-panel"></div>
+  </section>
+
+  <footer>
+    SmartQ 技能测试套件 · 纯静态页面 · 生成阶段不调用任何真实 SmartQ API
+  </footer>
+</main>
+
+<script src="js/rules.js"></script>
+<script src="js/runner.js"></script>
+<script src="js/smartq-client.js"></script>
+<script src="js/tests-unit.js"></script>
+<script src="js/tests-api.js"></script>
+<script src="js/tests-manual.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
